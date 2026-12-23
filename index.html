@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14283f"><link rel="manifest" href="manifest.webmanifest">
+<title>Metal Study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172235;font-family:system-ui,Arial;padding:14px}.app{max-width:760px;margin:auto}
+header{background:#14283f;color:white;padding:20px;border-radius:18px}h1{font-size:24px;margin:0}header p{color:#d8e2ed;margin:6px 0 0}
+.card{background:#fff;border:1px solid #dce4ed;border-radius:16px;padding:15px;margin-top:13px}h2{font-size:18px;margin:0 0 12px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:end}label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}
+select,input,button{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:white}button{background:#173b60;color:white;border:0;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{background:#f7f9fc;border:1px solid #e5eaf0;padding:12px;border-radius:12px}.k{font-size:12px;color:#64748b}.v{font-size:18px;font-weight:750;margin-top:4px;overflow-wrap:anywhere}
+.small{font-size:13px;color:#5b687a;line-height:1.5}.notice{background:#fff6df;border:1px solid #f2d89a;padding:11px;border-radius:10px;font-size:13px;line-height:1.5}
+#status{margin-top:10px}.up{color:#087b50}.down{color:#b42318}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body><main class="app">
+<header><h1>METAL STUDY</h1><p>Gold & Silver · 5m / 15m · Educational market dashboard</p></header>
+<section class="card"><h2>डेटा लोड करें</h2><div class="row">
+<div><label>धातु</label><select id="metal"><option>Gold</option><option>Silver</option></select></div>
+<div><label>टाइमफ्रेम</label><select id="tf"><option>5 मिनट</option><option>15 मिनट</option></select></div>
+<div><label>CSV फाइल</label><input id="file" type="file" accept=".csv,text/csv"></div>
+<button id="demo">डेमो डेटा</button><button id="analyze">विश्लेषण</button></div>
+<p class="small">CSV कॉलम: Open, High, Low, Close; Volume वैकल्पिक। चुने हुए टाइमफ्रेम की candles CSV में पहले से होनी चाहिए।</p><div id="status" class="small">अभी डेटा लोड नहीं हुआ।</div></section>
+<section class="card"><h2>चार्ट संकेतक</h2><div class="grid">
+<div class="tile"><div class="k">अंतिम Close</div><div class="v" id="close">—</div></div>
+<div class="tile"><div class="k">Trend अध्ययन</div><div class="v" id="trend">—</div></div>
+<div class="tile"><div class="k">RSI (14)</div><div class="v" id="rsi">—</div></div>
+<div class="tile"><div class="k">MACD Histogram</div><div class="v" id="macd">—</div></div>
+<div class="tile"><div class="k">EMA 9 / EMA 21</div><div class="v" id="ema">—</div></div>
+<div class="tile"><div class="k">VWAP</div><div class="v" id="vwap">—</div></div>
+<div class="tile"><div class="k">Support (20 candles)</div><div class="v" id="sup">—</div></div>
+<div class="tile"><div class="k">Resistance (20 candles)</div><div class="v" id="res">—</div></div>
+<div class="tile"><div class="k">हालिया औसत candle range</div><div class="v" id="range">—</div></div>
+</div><p id="detail" class="small">CSV या डेमो डेटा लोड करें।</p></section>
+<section class="card"><h2>डेटा स्रोत स्थिति</h2><div class="notice">यह ऐप अभी CSV और काल्पनिक डेमो डेटा पर चलता है। Groww/MCX Live API कनेक्शन शामिल नहीं है। API access, instrument identifiers और provider की अनुमति की पुष्टि के बिना Live Data दिखाना संभव नहीं।</div></section>
+<section class="card"><p class="small">यह शैक्षणिक चार्ट-अध्ययन ऐप है। संकेत भविष्य की गारंटी नहीं देते और इसमें ट्रेडिंग ऑर्डर, Buy/Sell निर्देश या Entry/Exit सुविधा नहीं है।</p></section>
+</main>
+<script>
+let rows=[];const $=id=>document.getElementById(id);
+function parse(s){let l=s.trim().split(/\r?\n/),h=l[0].split(',').map(x=>x.trim().toLowerCase().replaceAll('"',''));let ix=a=>h.findIndex(x=>a.includes(x)),o=ix(['open']),hi=ix(['high']),lo=ix(['low']),c=ix(['close']),v=ix(['volume','vol']);if([o,hi,lo,c].some(x=>x<0))throw Error('Open, High, Low, Close कॉलम नहीं मिले।');return l.slice(1).map(z=>z.split(',')).filter(a=>a.length>=h.length).map(a=>({o:+a[o],hi:+a[hi],lo:+a[lo],c:+a[c],v:v<0?0:+(a[v]||0)})).filter(x=>[x.o,x.hi,x.lo,x.c].every(Number.isFinite))}
+function ema(a,n){let k=2/(n+1),e=a[0],r=[];a.forEach((x,i)=>{e=i?x*k+e*(1-k):x;r.push(e)});return r}
+function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+function run(){if(rows.length<26)throw Error('कम से कम 26 candles अपलोड करें।');let c=rows.map(x=>x.c),e9=ema(c,9),e21=ema(c,21),m=ema(c,12).map((x,i)=>x-ema(c,26)[i]),sig=ema(m,9),hist=m.at(-1)-sig.at(-1),rr=rsi(c),last=c.at(-1),recent=rows.slice(-20),s=Math.min(...recent.map(x=>x.lo)),r=Math.max(...recent.map(x=>x.hi)),avg=recent.reduce((a,x)=>a+x.hi-x.lo,0)/20,vol=rows.reduce((a,x)=>a+x.v,0),vw=vol?rows.reduce((a,x)=>a+(x.hi+x.lo+x.c)/3*x.v,0)/vol:null,b=last>e9.at(-1)&&e9.at(-1)>e21.at(-1)&&rr>52&&hist>0,d=last<e9.at(-1)&&e9.at(-1)<e21.at(-1)&&rr<48&&hist<0;
+$('close').textContent=last.toFixed(2);$('trend').textContent=b?'तेजी के संकेत':d?'मंदी के संकेत':'मिले-जुले संकेत';$('trend').className='v '+(b?'up':d?'down':'');$('rsi').textContent=rr.toFixed(2);$('macd').textContent=hist.toFixed(3);$('ema').textContent=e9.at(-1).toFixed(2)+' / '+e21.at(-1).toFixed(2);$('vwap').textContent=vw===null?'Volume नहीं':vw.toFixed(2);$('sup').textContent=s.toFixed(2);$('res').textContent=r.toFixed(2);$('range').textContent=avg.toFixed(2);$('detail').textContent=$('metal').value+' · '+$('tf').value+' · '+rows.length+' candles। Trend केवल indicator-based शैक्षणिक वर्गीकरण है; औसत range भविष्यवाणी नहीं है।'}
+$('file').onchange=async e=>{try{rows=parse(await e.target.files[0].text());$('status').textContent=rows.length+' candles लोड हुईं।'}catch(x){$('status').textContent=x.message}};
+$('analyze').onclick=()=>{try{run()}catch(x){$('status').textContent=x.message}};
+$('demo').onclick=()=>{rows=[];let p=147000;for(let i=0;i<80;i++){let o=p,c=o+Math.sin(i/5)*22+(i%9-4)*4,hi=Math.max(o,c)+20,lo=Math.min(o,c)-18;rows.push({o,hi,lo,c,v:100+i*2});p=c}$('status').textContent='80 काल्पनिक demo candles लोड हुईं।';try{run()}catch(x){$('status').textContent=x.message}};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
